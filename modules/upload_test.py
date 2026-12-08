@@ -3,7 +3,7 @@ from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
-TOKEN_PATH = r"C:\\Paneer\\clientes\\cliente_01\\token.json"
+TOKEN_PATH = r"C:\Paneer\clientes\cliente_01\token.json"
 SCOPES = [
     "https://www.googleapis.com/auth/youtube.upload",
     "https://www.googleapis.com/auth/youtube.readonly"
@@ -37,8 +37,10 @@ def upload_video(video_path, title="Test Paneer", description="Video de prueba")
     print(f"URL: https://youtu.be/{response['id']}")
 
 if __name__ == "__main__":
-    video_file = r"C:\\Paneer\\test.mp4"
+    video_file = os.path.join(os.getcwd(), "test.mp4")
+    print(f"Buscando video en: {video_file}")
+    print(f"Existe: {os.path.exists(video_file)}")
     if os.path.exists(video_file):
         upload_video(video_file)
     else:
-        print("No se encontró el video de prueba. Poné un archivo .mp4 en C:\\Paneer\\test.mp4")
+        print("No se encontró el video de prueba. Asegurate de estar en C:\\Paneer y que el archivo se llame test.mp4")

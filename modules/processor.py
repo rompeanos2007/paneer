@@ -1,23 +1,21 @@
 import os
 import json
 from faster_whisper import WhisperModel
-from openai import OpenAI
+import google.generativeai as genai
 
 # Configuración
 INPUT_FOLDER = r"C:\Paneer\clientes\cliente_01\input"
 OUTPUT_FOLDER = r"C:\Paneer\clientes\cliente_01\pending"
 MODEL_SIZE = "base"  # base es rápido en CPU. Cambiá a "small" o "medium" si tenés GPU
 
-# Cliente Grok (xAI)
-client = OpenAI(
-    api_key=os.getenv("XAI_API_KEY"),  # Poné tu API key de xAI en una variable de entorno
-    base_url="https://api.x.ai/v1"
-)
+# Cliente Gemini
+genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
+model = genai.GenerativeModel("gemini-1.5-flash")
 
 def transcribe_video(video_path):
     print(f"Transcribiendo: {video_path}")
-    model = WhisperModel(MODEL_SIZE, device="cpu", compute_type="int8")
-    segments, info = model.transcribe(video_path, language="es")
+    model_whisper = WhisperModel(MODEL_SIZE, device="cpu", compute_type="int8")
+    segments, info = model_whisper.transcribe(video_path, language="es")
     
     full_text = ""
     timestamps = []
@@ -51,13 +49,9 @@ Devuelve ÚNICAMENTE un JSON con este formato:
 
 Los cuts deben sumar entre 30 y 60 segundos en total."""
 
-    response = client.chat.completions.create(
-        model="grok-3",
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.7
-    )
+    response = model.generate_content(prompt)
+    content = response.text
     
-    content = response.choices[0].message.content
     # Limpiar posibles ```json
     if content.startswith("```"):
         content = content.split("```")[1]

@@ -16,7 +16,6 @@ SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 os.makedirs(OUTPUT, exist_ok=True)
 
 async def generate_tts(text, output_audio):
-    # Voz más narrativa
     communicate = edge_tts.Communicate(text, "es-MX-JorgeNeural")
     await communicate.save(output_audio)
 
@@ -64,23 +63,41 @@ def create_short(plan_path):
     if narration_text:
         asyncio.run(generate_tts(narration_text, audio_path))
     
-    if not plan.get("cuts"):
-        print("No hay cuts en el plan")
+    cuts = plan.get("cuts", [])
+    if not cuts:
+        print("No hay cuts")
         return
     
-    # Usar el primer cut por ahora
-    cut = plan["cuts"][0]
-    start = cut["start"]
-    duration = min(cut["end"] - start, 60)
+    # Crear archivo de lista para concatenar varios cortes
+    concat_file = os.path.join(PENDING, "concat.txt")
+    temp_clips = []
+    
+    for i, cut in enumerate(cuts):
+        start = cut["start"]
+        duration = cut["end"] - start
+        temp_clip = os.path.join(PENDING, f"temp_{i}.mp4")
+        
+        cmd = [
+            "ffmpeg", "-y",
+            "-ss", str(start),
+            "-i", video_path,
+            "-t", str(duration),
+            "-c", "copy",
+            temp_clip
+        ]
+        subprocess.run(cmd, check=True, capture_output=True)
+        temp_clips.append(temp_clip)
+    
+    with open(concat_file, "w") as f:
+        for clip in temp_clips:
+            f.write(f"file '{clip}'\n")
     
     output_video = os.path.join(OUTPUT, f"short_{os.path.splitext(video_name)[0]}.mp4")
     
-    # Mejor calidad
+    # Unir clips + vertical + narración + subtítulos básicos
     cmd = [
         "ffmpeg", "-y",
-        "-ss", str(start),
-        "-i", video_path,
-        "-t", str(duration),
+        "-f", "concat", "-safe", "0", "-i", concat_file,
         "-i", audio_path if os.path.exists(audio_path) else video_path,
         "-filter_complex",
         "[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1[v];[1:a]aformat=sample_rates=44100:channel_layouts=stereo[a]",
@@ -95,9 +112,16 @@ def create_short(plan_path):
         output_video
     ]
     
-    print("Ejecutando FFmpeg...")
+    print("Creando video final...")
     subprocess.run(cmd, check=True)
     print(f"Short creado: {output_video}")
+    
+    # Limpiar temporales
+    for clip in temp_clips:
+        if os.path.exists(clip):
+            os.remove(clip)
+    if os.path.exists(concat_file):
+        os.remove(concat_file)
     
     title = plan.get("title", "Resumen")
     description = plan.get("description", "")

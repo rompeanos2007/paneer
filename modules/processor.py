@@ -28,25 +28,25 @@ def transcribe_video(video_path):
     return full_text.strip(), timestamps
 
 def generate_summary_plan(transcription, video_name):
-    prompt = f"""Eres un experto en resumir historias para YouTube Shorts, al estilo de recaps de series (como Family Guy).
-Tu trabajo es contar la historia completa de forma clara y entretenida en 40-50 segundos.
+    prompt = f"""Eres un experto en crear recaps narrados de videos, al estilo de resúmenes de series (como los de Family Guy).
+Tu objetivo es contar la historia completa de forma clara, entretenida y con buen ritmo, en aproximadamente 2.5 a 3 minutos de narración.
 
-Transcripción del video:
+Transcripción:
 {transcription}
 
-Devuelve ÚNICAMENTE un JSON con este formato exacto:
+Devuelve ÚNICAMENTE un JSON:
 {{
-  "title": "Título corto y claro del resumen",
-  "description": "Descripción breve",
-  "narration_script": "Narración completa que cuente el inicio, el desarrollo y el final de la historia. Sin ganchos ni 'mira el video completo'. Solo el resumen.",
+  "title": "Título claro del resumen",
+  "description": "Descripción corta",
+  "narration_script": "Narración completa y fluida que cuente el inicio, desarrollo y final. Sin ganchos. Solo el resumen de la historia.",
   "cuts": [
-    {{"start": 5.0, "end": 20.0, "reason": "inicio de la historia"}},
-    {{"start": 35.0, "end": 55.0, "reason": "momento clave"}},
-    {{"start": 70.0, "end": 90.0, "reason": "resolución"}}
+    {{"start": 0.0, "end": 30.0, "reason": "inicio"}},
+    {{"start": 45.0, "end": 90.0, "reason": "desarrollo"}},
+    {{"start": 120.0, "end": 180.0, "reason": "clímax y final"}}
   ]
 }}
 
-Los cuts deben cubrir las partes más importantes de la historia y sumar entre 40 y 60 segundos."""
+Los cuts deben cubrir las partes clave y sumar entre 150 y 180 segundos en total."""
 
     response = model.generate_content(prompt)
     content = response.text

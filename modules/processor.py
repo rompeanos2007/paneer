@@ -10,7 +10,7 @@ MODEL_SIZE = "base"
 
 # Cliente Gemini
 genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
-model = genai.GenerativeModel("gemini-2.0-flash")
+model = genai.GenerativeModel("gemini-3.8-flash")
 
 def transcribe_video(video_path):
     print(f"Transcribiendo: {video_path}")

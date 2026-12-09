@@ -16,7 +16,8 @@ SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 os.makedirs(OUTPUT, exist_ok=True)
 
 async def generate_tts(text, output_audio):
-    communicate = edge_tts.Communicate(text, "es-AR-TomasNeural")
+    # Voz más narrativa
+    communicate = edge_tts.Communicate(text, "es-MX-JorgeNeural")
     await communicate.save(output_audio)
 
 def upload_to_youtube(video_path, title, description):
@@ -30,7 +31,7 @@ def upload_to_youtube(video_path, title, description):
             "categoryId": "22"
         },
         "status": {
-            "privacyStatus": "private"  # Cambiá a "public" cuando quieras
+            "privacyStatus": "private"
         }
     }
 
@@ -67,12 +68,14 @@ def create_short(plan_path):
         print("No hay cuts en el plan")
         return
     
+    # Usar el primer cut por ahora
     cut = plan["cuts"][0]
     start = cut["start"]
-    duration = cut["end"] - start
+    duration = min(cut["end"] - start, 60)
     
     output_video = os.path.join(OUTPUT, f"short_{os.path.splitext(video_name)[0]}.mp4")
     
+    # Mejor calidad
     cmd = [
         "ffmpeg", "-y",
         "-ss", str(start),
@@ -80,11 +83,14 @@ def create_short(plan_path):
         "-t", str(duration),
         "-i", audio_path if os.path.exists(audio_path) else video_path,
         "-filter_complex",
-        "[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,setsar=1[v];[1:a]aformat=sample_rates=44100[a]",
+        "[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1[v];[1:a]aformat=sample_rates=44100:channel_layouts=stereo[a]",
         "-map", "[v]",
         "-map", "[a]",
         "-c:v", "libx264",
+        "-preset", "medium",
+        "-crf", "18",
         "-c:a", "aac",
+        "-b:a", "192k",
         "-shortest",
         output_video
     ]
@@ -93,8 +99,7 @@ def create_short(plan_path):
     subprocess.run(cmd, check=True)
     print(f"Short creado: {output_video}")
     
-    # Subir a YouTube
-    title = plan.get("title", "Short automático")
+    title = plan.get("title", "Resumen")
     description = plan.get("description", "")
     upload_to_youtube(output_video, title, description)
 

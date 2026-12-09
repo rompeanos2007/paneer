@@ -6,11 +6,11 @@ import google.generativeai as genai
 # Configuración
 INPUT_FOLDER = r"C:\Paneer\clientes\cliente_01\input"
 OUTPUT_FOLDER = r"C:\Paneer\clientes\cliente_01\pending"
-MODEL_SIZE = "base"  # base es rápido en CPU. Cambiá a "small" o "medium" si tenés GPU
+MODEL_SIZE = "base"
 
 # Cliente Gemini
 genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
-model = genai.GenerativeModel("gemini-1.5-flash")
+model = genai.GenerativeModel("gemini-1.5-flash-latest")
 
 def transcribe_video(video_path):
     print(f"Transcribiendo: {video_path}")
@@ -52,7 +52,6 @@ Los cuts deben sumar entre 30 y 60 segundos en total."""
     response = model.generate_content(prompt)
     content = response.text
     
-    # Limpiar posibles ```json
     if content.startswith("```"):
         content = content.split("```")[1]
         if content.startswith("json"):
@@ -72,7 +71,6 @@ def process_new_videos():
             transcription, timestamps = transcribe_video(video_path)
             plan = generate_summary_plan(transcription, filename)
             
-            # Guardar plan
             plan_path = os.path.join(OUTPUT_FOLDER, f"{os.path.splitext(filename)[0]}_plan.json")
             with open(plan_path, "w", encoding="utf-8") as f:
                 json.dump({
